@@ -48,6 +48,13 @@ add_executable(
 )
 target_link_libraries(moa_loader_tests PRIVATE moa_loader_core moa_loader_dlls GTest::gtest_main)
 target_compile_definitions(moa_loader_tests PRIVATE MOA_TEST_MODS_DIR="${MOA_TEST_MODS_DIR}" WIN32_LEAN_AND_MEAN NOMINMAX)
+# Two tests read game tables from the notes folder. They are skipped if the tables are not there.
+if (CMAKE_HOST_WIN32)
+  set(MOA_NOTES_ROOT "D:/masters_of_albion" CACHE PATH "The notes folder of Masters of Albion")
+else ()
+  set(MOA_NOTES_ROOT "/mnt/dev_1/masters_of_albion" CACHE PATH "The notes folder of Masters of Albion")
+endif ()
+target_compile_definitions(moa_loader_tests PRIVATE MOA_NOTES_ROOT="${MOA_NOTES_ROOT}")
 add_dependencies(moa_loader_tests ${_moa_test_mod_targets})
 moa_set_warnings(moa_loader_tests)
 

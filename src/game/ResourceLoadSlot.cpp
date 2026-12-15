@@ -22,12 +22,18 @@ namespace
 /// of virtual methods are much smaller.
 constexpr size_t k_ClassScanBytes = 0x1000;
 
+/// Copy the words. This stays a function call, because clang-cl guards only the calls in a `__try` block.
+__declspec(noinline) void CopyWordsNoGuard(const void* address, uintptr_t* words, size_t count)
+{
+	std::memcpy(words, address, count * sizeof(uintptr_t));
+}
+
 /// Copy the words at `address` into `words`. Return false if the memory cannot be read.
 bool CopyWords(const void* address, uintptr_t* words, size_t count)
 {
 	__try
 	{
-		std::memcpy(words, address, count * sizeof(uintptr_t));
+		CopyWordsNoGuard(address, words, count);
 		return true;
 	}
 	__except (EXCEPTION_EXECUTE_HANDLER)
