@@ -209,7 +209,7 @@ namespace
 /// Read a table of the game from the cache of the research, or return nothing.
 std::optional<std::string> CachedTable(std::string_view name)
 {
-	const auto path = std::filesystem::path("D:/masters_of_albion/cache/custom-objects/new") / std::format("{}.txt", name);
+	const auto path = std::filesystem::path(MOA_NOTES_ROOT) / "cache/custom-objects/new" / std::format("{}.txt", name);
 	std::ifstream file(path, std::ios::binary);
 	if (!file)
 	{
