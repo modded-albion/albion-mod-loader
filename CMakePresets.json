@@ -45,6 +45,48 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "RelWithDebInfo"
       }
+    },
+    {
+      "name": "template-linux",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      },
+      "environment": {
+        "MOA_LLVM_ROOT": "$env{HOME}/tools/llvm-23.1.7",
+        "MOA_WINSYSROOT": "$env{HOME}/tools/msvc-14.51.36231",
+        "VCPKG_ROOT": "/mnt/dev_1/masters_of_albion/masters_of_albion_reforged/vcpkg",
+        "VCPKG_DEFAULT_BINARY_CACHE": "/mnt/dev_1/masters_of_albion/cache/vcpkg-archives",
+        "VCPKG_DOWNLOADS": "/mnt/dev_1/masters_of_albion/cache/vcpkg-downloads",
+        "VCPKG_DISABLE_METRICS": "1"
+      },
+      "cacheVariables": {
+        "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${sourceDir}/external/common/cmake/linux/ClangClWindows.cmake",
+        "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/external/common/cmake/linux/triplets",
+        "VCPKG_TARGET_TRIPLET": "x64-windows-static-llvm",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": true
+      }
+    },
+    {
+      "name": "linux-debug",
+      "displayName": "Windows x64 Debug, built on Linux",
+      "inherits": "template-linux",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "linux-release",
+      "displayName": "Windows x64 RelWithDebInfo, built on Linux",
+      "inherits": "template-linux",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo"
+      }
     }
   ],
   "buildPresets": [
@@ -55,6 +97,14 @@
     {
       "name": "x64-release",
       "configurePreset": "x64-release"
+    },
+    {
+      "name": "linux-debug",
+      "configurePreset": "linux-debug"
+    },
+    {
+      "name": "linux-release",
+      "configurePreset": "linux-release"
     }
   ],
   "testPresets": [
@@ -68,6 +118,20 @@
     {
       "name": "x64-release",
       "configurePreset": "x64-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "linux-debug",
+      "configurePreset": "linux-debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "linux-release",
+      "configurePreset": "linux-release",
       "output": {
         "outputOnFailure": true
       }

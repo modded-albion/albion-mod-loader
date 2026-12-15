@@ -155,7 +155,7 @@ TEST(ObjectsMerge, MatchesTheResourcePathWithoutCase)
 
 TEST(ObjectsMerge, MergesIntoTheGameTableWhenItIsThere)
 {
-	const std::filesystem::path path = "D:/masters_of_albion/cache/custom-objects/new/NGCarriableResources.txt";
+	const auto path = std::filesystem::path(MOA_NOTES_ROOT) / "cache/custom-objects/new/NGCarriableResources.txt";
 	std::ifstream file(path, std::ios::binary);
 	if (!file)
 	{
