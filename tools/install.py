@@ -241,7 +241,10 @@ def without_override(text: str) -> str:
 
 def prefix_in_use(registry: Path) -> bool:
     """Return True if a Wine server has the prefix open. The server writes user.reg again when it stops."""
-    prefix = registry.parent.stat()
+    try:
+        prefix = registry.parent.stat()
+    except FileNotFoundError:
+        return False  # No server can have a prefix that does not exist.
     lock = (
         Path(f"/tmp/.wine-{os.getuid()}")
         / f"server-{prefix.st_dev:x}-{prefix.st_ino:x}"
