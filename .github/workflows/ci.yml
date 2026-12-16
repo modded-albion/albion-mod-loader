@@ -1,0 +1,157 @@
+# Build and test the mod, and on a version tag make a draft release with signed files.
+#
+# The build runs on Linux with the pinned toolchain of external/common/ci (pins.sh): each download has a SHA-256.
+# The release job signs the zip and the DLL with a GitHub build attestation (Sigstore). Check a download with:
+#   gh attestation verify <file> --repo modded-albion/albion-mod-loader
+#
+# Hardening: each action is pinned to a commit SHA (the tag is in the comment), the token can only read by default,
+# only the release job can write, checkout does not keep the token, and harden-runner blocks the network except for
+# the listed hosts.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  MOD_DLL: version.dll
+  RELEASE_NAME: albion-mod-loader
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            github.com:443
+            api.github.com:443
+            codeload.github.com:443
+            objects.githubusercontent.com:443
+            release-assets.githubusercontent.com:443
+            download.visualstudio.microsoft.com:443
+            archive.ubuntu.com:80
+            archive.ubuntu.com:443
+            *.archive.ubuntu.com:80
+            security.ubuntu.com:80
+            security.ubuntu.com:443
+            esm.ubuntu.com:443
+            motd.ubuntu.com:443
+            packages.microsoft.com:443
+            *.actions.githubusercontent.com:443
+            *.blob.core.windows.net:443
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+
+      # Each file in the cache is checked against its pinned SHA-256 before use.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/downloads
+          key: toolchain-${{ hashFiles('external/common/ci/pins.sh', 'external/common/ci/vs-channel.json', 'vcpkg.json') }}
+
+      - name: Get the pinned toolchain
+        run: external/common/ci/setup-toolchain.sh "$RUNNER_TEMP/toolchain" "$RUNNER_TEMP/downloads"
+
+      - name: Install Wine for the tests
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -q -y --no-install-recommends wine wine64
+
+      # Start wineserver and the Wine services before the tests, with their output to /dev/null. If the first test
+      # program starts them, they keep its output pipe open and the test discovery times out.
+      - name: Prepare Wine
+        run: |
+          export WINEPREFIX="$HOME/.local/share/masters-of-albion/wine-tests" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="
+          mkdir -p "$WINEPREFIX"
+          wineserver -p
+          wineboot -i </dev/null >/dev/null 2>&1
+          wine cmd /c exit </dev/null >/dev/null 2>&1
+
+      - name: Configure
+        run: cmake --preset ci-release
+
+      - name: Check the version against the tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          TAG: ${{ github.ref_name }}
+        run: external/common/ci/check-version.sh build/ci-release "$TAG"
+
+      - name: Build
+        run: cmake --build --preset ci-release
+
+      - name: Test
+        run: ctest --preset ci-release
+
+      - name: Package
+        run: |
+          version=$(sed -n 's/^CMAKE_PROJECT_VERSION:STATIC=//p' build/ci-release/CMakeCache.txt)
+          external/common/ci/package.sh "build/ci-release/$MOD_DLL" "$RELEASE_NAME" "$version" dist
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Sign and make a draft release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            api.github.com:443
+            uploads.github.com:443
+            fulcio.sigstore.dev:443
+            rekor.sigstore.dev:443
+            tuf-repo-cdn.sigstore.dev:443
+            *.actions.githubusercontent.com:443
+            *.blob.core.windows.net:443
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            dist/*.dll
+            dist/*.zip
+
+      - name: Make the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh release create "$TAG" --repo "$REPO" --draft --verify-tag --title "$TAG" \
+            --notes "Build $GITHUB_RUN_ID. The notes come before the release is published." \
+            dist/*.zip dist/SHA256SUMS

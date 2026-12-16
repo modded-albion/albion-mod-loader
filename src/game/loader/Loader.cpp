@@ -63,7 +63,7 @@ extern "C" void* g_versionFunctions[moa::proxy::k_VersionExports.size()] = {};
 /// The install tool looks for this export to know that a version.dll is the mod loader.
 extern "C" const char* MoaModLoaderVersion()
 {
-	return "0.1.0";
+	return MOA_MOD_VERSION;
 }
 
 namespace moa_mod::loader
