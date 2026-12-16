@@ -1,6 +1,7 @@
 {
     "name": "moa-mod-loader",
-    "version-string": "0.1.0",
+    "version-string": "0.1.1",
+    "builtin-baseline": "664933b8d385dfc01f4e0cdff4c7c74e71f6a740",
     "dependencies": [
         "nlohmann-json",
         "spdlog",
