@@ -51,7 +51,6 @@ jobs:
             security.ubuntu.com:443
             esm.ubuntu.com:443
             motd.ubuntu.com:443
-            packages.microsoft.com:443
             *.actions.githubusercontent.com:443
             *.blob.core.windows.net:443
 
@@ -71,6 +70,9 @@ jobs:
 
       - name: Install Wine for the tests
         run: |
+          # Only the Ubuntu archive has the packages. Other lists of the runner image (such as packages.microsoft.com)
+          # can fail and stop the update.
+          sudo find /etc/apt/sources.list.d -type f ! -name ubuntu.sources -delete
           sudo apt-get update -q
           sudo apt-get install -q -y --no-install-recommends wine wine64
 
