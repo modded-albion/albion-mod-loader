@@ -10,7 +10,7 @@ cmake_minimum_required(VERSION 3.25 FATAL_ERROR)
 
 project(
   moa_mod_loader
-  VERSION 0.1.0
+  VERSION 0.1.1
   LANGUAGES C CXX
 )
 
@@ -112,6 +112,8 @@ add_library(
 set_target_properties(moa_mod_loader PROPERTIES OUTPUT_NAME version)
 target_compile_definitions(moa_mod_loader PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
 target_include_directories(moa_mod_loader PRIVATE src)
+# The version of the mod comes from project(), so one change of the version is enough.
+target_compile_definitions(moa_mod_loader PRIVATE MOA_MOD_VERSION="${PROJECT_VERSION}")
 target_link_libraries(
   moa_mod_loader
   PRIVATE moa_loader_core
